@@ -1,0 +1,32 @@
+
+# Variables de entorno y credenciales
+.env
+.env.*
+!.env.example
+
+# Credenciales del Gateway
+gateway/.htpasswd
+
+# Certificados y claves privadas
+*.key
+*.pem
+*.p12
+*.pfx
+*.crt
+*.csr
+*.srl
+
+# Archivos temporales de Python
+__pycache__/
+*.pyc
+
+# Entornos virtuales
+venv/
+.venv/
+
+# Archivos del sistema operativo
+.DS_Store
+Thumbs.db
+
+# Archivos de Visual Studio Code
+.vscode/

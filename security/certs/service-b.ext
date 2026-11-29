@@ -1,0 +1,3 @@
+subjectAltName = DNS:service-b
+extendedKeyUsage = serverAuth
+keyUsage = digitalSignature, keyEncipherment
