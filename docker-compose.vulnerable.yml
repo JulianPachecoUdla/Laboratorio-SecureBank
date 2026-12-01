@@ -1,0 +1,60 @@
+﻿services:
+
+  # Base de datos independiente del escenario vulnerable
+  database-vulnerable:
+    image: postgres:17
+    container_name: securebank-vulnerable-database
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - vulnerable_postgres_data:/var/lib/postgresql/data
+      - ./database/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - vulnerable-network
+
+  # Servicio B sin mTLS ni autenticacion por token
+  service-b-vulnerable:
+    build:
+      context: ./vulnerable/service-b
+    container_name: securebank-vulnerable-service-b
+    restart: unless-stopped
+    environment:
+      DB_HOST: database-vulnerable
+      DB_PORT: "5432"
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    depends_on:
+      database-vulnerable:
+        condition: service_healthy
+    networks:
+      - vulnerable-network
+
+  # Contenedor que simula el acceso no autorizado
+  attacker-vulnerable:
+    image: python:3.12-slim
+    container_name: securebank-vulnerable-attacker
+    command: ["python", "-c", "import time; time.sleep(1000000)"]
+    volumes:
+      - ./vulnerable/attacker:/app:ro
+    depends_on:
+      - service-b-vulnerable
+    networks:
+      - vulnerable-network
+
+volumes:
+  vulnerable_postgres_data:
+
+networks:
+  vulnerable-network:
+    name: securebank-vulnerable-network
+    driver: bridge
+    internal: true
